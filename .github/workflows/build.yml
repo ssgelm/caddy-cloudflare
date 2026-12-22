@@ -24,20 +24,26 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version: '1.26.x'
-          check-latest: true
-      - name: Verify direct and transitive dependencies
-        run: go mod tidy -diff
-      - name: Build package
-        run: packaging/build-deb.sh
+      - name: Build package using dh-golang in Debian Trixie
+        run: |
+          docker run --rm \
+            --volume "$PWD:/build/source" \
+            --workdir /build/source \
+            debian:trixie /bin/sh -ec '
+              export DEBIAN_FRONTEND=noninteractive
+              tests/enable-backports.sh
+              apt-get update
+              apt-get install -y --no-install-recommends build-essential
+              apt-get build-dep -y --no-install-recommends ./
+              packaging/build-deb.sh
+            '
       - name: Test package in Debian Trixie
         run: |
           package=$(basename dist/*.deb)
           docker run --rm \
             --volume "$PWD/dist:/packages:ro" \
             --volume "$PWD/tests/package-lifecycle.sh:/test.sh:ro" \
+            --volume "$PWD/tests/enable-backports.sh:/enable-backports.sh:ro" \
             debian:trixie /bin/sh /test.sh "/packages/$package"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

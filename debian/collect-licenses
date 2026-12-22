@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+package=$1
+doc="$package/usr/share/doc/caddy-cloudflare"
+mkdir -p "$doc/third-party"
+
+# dh_installdocs supplies the project documentation and debian/copyright.
+# Record the resolved versions, checksums, and licenses for linked Go modules.
+go version -m "$package/usr/bin/caddy" > "$doc/build-info.txt"
+go list -mod=readonly -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}{{"\t"}}{{.Version}}{{"\t"}}{{.Dir}}{{end}}{{end}}' github.com/ssgelm/caddy-cloudflare > _build/modules.tmp
+sed '/^$/d' _build/modules.tmp | LC_ALL=C sort -u > _build/modules.list
+while IFS="$(printf '\t')" read -r module module_version dir; do
+    target="$doc/third-party/$module"
+    mkdir -p "$target"
+    printf '%s %s\n' "$module" "$module_version" > "$target/version"
+    find "$dir" -maxdepth 1 -type f \( -iname 'LICENSE*' -o -iname 'LICENCE*' -o -iname 'COPYING*' \
+        -o -iname 'NOTICE*' -o -iname 'PATENTS*' -o -iname 'AUTHORS*' -o -iname 'COPYRIGHT*' \) \
+        -exec install -m 0644 '{}' "$target/" \;
+done < _build/modules.list
+# Use the compiler package's copyright file, which also covers the Go sources.
+install -m 0644 /usr/share/doc/golang-1.26-src/copyright "$doc/third-party/Go-copyright"

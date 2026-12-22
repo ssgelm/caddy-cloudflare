@@ -4,7 +4,8 @@ A Debian binary package for the standard Caddy distribution with the
 [Cloudflare DNS module](https://github.com/caddy-dns/cloudflare), suitable for
 ACME DNS-01 validation. No changes to the upstream Caddy source are required.
 
-The package is built for Debian 13 (Trixie) on amd64 and arm64.
+The package is built for Debian 13 (Trixie) on amd64 and arm64, and
+requires `trixie-backports` for the distribution Caddy package.
 
 ## How it works
 
@@ -14,18 +15,37 @@ package-owned dpkg diversion moves the distribution executable to
 Debian continues to own and update the service, service account, configuration
 and support files. No service drop-in or alternatives are necessary.
 
+The package depends on the same Caddy major/minor series as its custom
+binary (for example, Caddy >= 2.11 and < 2.12). Patch releases need not
+match. This keeps the distribution service and other files aligned with
+the custom binary, while allowing updates within the series.
+
 The custom package carries a Go module entry point with the standard Caddy
 modules and the Cloudflare provider. The dependency versions and sums are
 checked in so that automated dependency updates are reviewable.
 
 ## Install
 
-Download the .deb for your architecture from the project's GitHub Releases
-and verify it against SHA256SUMS. Install with APT, which resolves the
-dependency on Debian's caddy package.
+Enable [Trixie backports](https://backports.debian.org/Instructions/)
+if it is not already enabled. For example, create
+`/etc/apt/sources.list.d/trixie-backports.sources` with:
+
+```deb822
+Types: deb
+URIs: https://deb.debian.org/debian
+Suites: trixie-backports
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+```
+
+Run `sudo apt update`. Download the .deb for your architecture from the
+project's GitHub Releases and verify it against SHA256SUMS. Install with
+APT. Because backports are low priority by default, explicitly select the
+backports Caddy package if APT does not resolve the versioned dependency
+on its own; no global backports pin is necessary.
 
 ```sh
-sudo apt install ./caddy-cloudflare_*_$(dpkg --print-architecture).deb
+sudo apt install caddy/trixie-backports ./caddy-cloudflare_*_$(dpkg --print-architecture).deb
 caddy version
 caddy list-modules | grep -Fx dns.providers.cloudflare
 ```
@@ -41,23 +61,36 @@ which can log environment variables.
 
 ## Build and release
 
-On Linux with Go 1.26 and dpkg tooling:
+Build on Debian Trixie with backports enabled:
 
 ```sh
-packaging/build-deb.sh
+sudo apt install build-essential
+sudo apt build-dep ./
+dpkg-buildpackage -us -uc -b
 ```
 
-The resulting packages are under dist/. CI builds natively for both
-architectures and exercises the package's install, upgrade, reinstall,
-conflicting diversion and removal paths in disposable Debian containers.
+The package uses standard Debian packaging and dh-golang. Trixie's version
+of dh-golang supports opting into Go module mode. The build uses the
+backported Go compiler and the pinned upstream module dependency graph,
+rather than separately packaged Debian Go libraries. The configure step
+fetches and verifies modules; subsequent build steps are offline.
+This is a binary-package build for this repository, not a Debian archive
+source package with all build dependencies available via APT.
+
+The CI wrapper `packaging/build-deb.sh` additionally checks the changelog
+version against the Go dependencies and copies the .deb to dist/. CI builds
+in Debian Trixie containers natively on both architectures and tests package
+installation (including backports dependency resolution), upgrade,
+reinstall, conflicting diversion and removal paths.
 
 Package versions combine the upstream Caddy and Cloudflare module versions
-with the packaging revision in packaging/revision. Increase that revision
-when releasing a change that doesn't increase either direct module version.
+with the Debian revision in debian/changelog. When updating either
+dependency, update debian/changelog to the version reported by
+`packaging/version.sh`; for packaging-only releases, increment the Debian
+revision. Dependabot proposes Go and workflow dependency updates for review.
 
 Create a tag equal to `v$(packaging/version.sh)` to publish the two tested
-packages and their checksums as a GitHub Release. Dependency updates and
-workflow updates are proposed by Dependabot. Review both before publishing.
+packages and their checksums as a GitHub Release.
 
 ## Upgrades and removal
 
@@ -75,6 +108,7 @@ restarting stock Caddy.
 
 ## License
 
-The packaging code is Apache-2.0. The linked Caddy and Cloudflare modules
-and their dependencies have their own licenses. The binary package includes
-module and build information, upstream license files, and the Go license.
+The packaging code is Apache-2.0, matching the licenses of Caddy and
+the Cloudflare module. Linked dependencies retain their respective
+licenses. The binary package includes module and build information,
+upstream license files, and the Debian Go compiler copyright file.

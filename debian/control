@@ -1,0 +1,24 @@
+Source: caddy-cloudflare
+Section: httpd
+Priority: optional
+Maintainer: Stephen Gelman <1139854+ssgelm@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-golang (<< 1.66~),
+               golang-1.26-go,
+               ca-certificates
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/ssgelm/caddy-cloudflare
+Vcs-Git: https://github.com/ssgelm/caddy-cloudflare.git
+Vcs-Browser: https://github.com/ssgelm/caddy-cloudflare
+XS-Go-Import-Path: github.com/ssgelm/caddy-cloudflare
+
+Package: caddy-cloudflare
+Architecture: amd64 arm64
+Depends: ${caddy:Depends}, ${misc:Depends}, ${shlibs:Depends}, init-system-helpers
+Static-Built-Using: ${misc:Static-Built-Using}
+Description: Caddy web server with the Cloudflare DNS module
+ Provides a custom Caddy binary with the Cloudflare DNS provider for ACME
+ DNS-01 challenges. The distribution caddy package supplies the service,
+ configuration, and other support files. Its executable is diverted while
+ this package is installed.

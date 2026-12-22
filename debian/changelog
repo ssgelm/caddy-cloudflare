@@ -1,0 +1,5 @@
+caddy-cloudflare (2.11.9+cloudflare0.2.4-1) trixie; urgency=medium
+
+  * Initial release.
+
+ -- Stephen Gelman <1139854+ssgelm@users.noreply.github.com>  Tue, 22 Dec 2026 03:24:00 -0600

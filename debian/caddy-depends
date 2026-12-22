@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# Use the upstream feature series, not the patch version. In Debian version
+# ordering '~' sorts before the corresponding release (including prereleases).
+version=$(GOWORK=off go list -mod=readonly -m -f '{{.Version}}' github.com/caddyserver/caddy/v2)
+version=${version#v}
+major=${version%%.*}
+rest=${version#*.}
+minor=${rest%%.*}
+case "$major" in ''|*[!0-9]*) exit 1 ;; esac
+case "$minor" in ''|*[!0-9]*) exit 1 ;; esac
+printf 'caddy (>= %s.%s~), caddy (<< %s.%s~)\n' "$major" "$minor" "$major" "$((minor + 1))"

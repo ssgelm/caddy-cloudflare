@@ -1,5 +1,8 @@
+Source: https://github.com/ssgelm/caddy-cloudflare
+
 The packaging and entry point are distributed under Apache-2.0.
-The license is provided in /usr/share/doc/caddy-cloudflare/LICENSE.
+On Debian systems the full license text is available at
+/usr/share/common-licenses/Apache-2.0.
 
 This binary incorporates Caddy, the Cloudflare DNS module, the Go standard
 library and other Go modules. Their versions are recorded in build-info.txt,

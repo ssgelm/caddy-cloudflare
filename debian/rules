@@ -1,0 +1,34 @@
+#!/usr/bin/make -f
+
+export PATH := /usr/lib/go-1.26/bin:$(PATH)
+export CGO_ENABLED := 0
+export GO111MODULE := on
+export GOTOOLCHAIN := local
+export GOMODCACHE := $(CURDIR)/_build/pkg/mod
+export GOCACHE := $(CURDIR)/_build/go-build
+export GOWORK := off
+export GOPROXY := off
+export GOFLAGS := -mod=readonly -buildvcs=false
+
+%:
+	dh $@ --with=golang --buildsystem=golang --builddirectory=_build
+
+# Trixie's dh-golang supports GO111MODULE=on; go install in _build
+# discovers the parent go.mod. Keep the cache under _build so dh_golang
+# attributes only Debian-packaged dependencies (the Go toolchain).
+# Fetch and verify modules here; subsequent build steps are offline.
+override_dh_auto_configure:
+	dh_auto_configure
+	GOPROXY=https://proxy.golang.org,direct GOFLAGS= go mod tidy -diff
+	GOPROXY=https://proxy.golang.org,direct go mod download
+	go mod verify
+
+override_dh_auto_install:
+	dh_auto_install --destdir=debian/caddy-cloudflare -- --no-source
+	mv debian/caddy-cloudflare/usr/bin/caddy-cloudflare debian/caddy-cloudflare/usr/bin/caddy
+
+execute_after_dh_installdocs:
+	debian/collect-licenses debian/caddy-cloudflare
+
+override_dh_gencontrol:
+	set -e; depends=$$(debian/caddy-depends); dh_gencontrol -- -Vcaddy:Depends="$$depends"

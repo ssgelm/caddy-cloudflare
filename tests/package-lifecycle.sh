@@ -6,8 +6,23 @@ package=$1
 export DEBIAN_FRONTEND=noninteractive
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
 chmod 0755 /usr/sbin/policy-rc.d
+/bin/sh /enable-backports.sh
 apt-get update
-apt-get install -y --no-install-recommends "$package"
+# Try the automatic dependency resolution first. Depending on the APT
+# resolver, backports' low priority may require an explicit suite selection.
+if apt-get -s install --no-install-recommends "$package"; then
+    apt-get install -y --no-install-recommends "$package"
+else
+    echo "Explicitly selecting Caddy from backports."
+    apt-get install -y --no-install-recommends caddy/trixie-backports "$package"
+fi
+
+# Regardless of resolver behavior, the versioned dependency must select
+# the backports package.
+case "$(dpkg-query -W -f='${Version}' caddy)" in
+    *~bpo13+*) ;;
+    *) echo "Expected Caddy from trixie-backports" >&2; exit 1 ;;
+esac
 
 assert_custom() {
     test "$(dpkg-divert --listpackage /usr/bin/caddy)" = caddy-cloudflare
@@ -48,7 +63,7 @@ CF_API_TOKEN=cfut_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNO \
     caddy validate --adapter caddyfile --config /tmp/Caddyfile
 
 # Reinstall the stock package: its executable must stay diverted.
-apt-get install -y --reinstall caddy
+apt-get install -y --reinstall caddy/trixie-backports
 assert_custom
 sha256sum -c /tmp/custom-caddy.sha256
 sha256sum /usr/bin/caddy.distrib | sed 's|/usr/bin/caddy.distrib|/usr/bin/caddy|' > /tmp/stock-caddy.sha256

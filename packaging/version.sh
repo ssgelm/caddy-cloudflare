@@ -5,7 +5,7 @@ set -eu
 # A new upstream version sorts above previous packaging revisions.
 caddy=$(go list -mod=readonly -m -f '{{.Version}}' github.com/caddyserver/caddy/v2)
 cloudflare=$(go list -mod=readonly -m -f '{{.Version}}' github.com/caddy-dns/cloudflare)
-revision=$(cat packaging/revision)
+revision=$(awk 'NR == 1 { sub(/^.*-/, "", $2); sub(/\)$/, "", $2); print $2 }' debian/changelog)
 case "$revision" in
     ''|*[!0-9]*) echo "Invalid Debian revision: $revision" >&2; exit 1 ;;
 esac

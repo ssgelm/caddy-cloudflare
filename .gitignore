@@ -1,2 +1,9 @@
 /dist/
 /caddy
+/_build/
+/debian/.debhelper/
+/debian/caddy-cloudflare/
+/debian/files
+/debian/*.debhelper.log
+/debian/*.substvars
+/debian/debhelper-build-stamp
