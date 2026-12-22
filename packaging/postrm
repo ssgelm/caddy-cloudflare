@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|abort-install|disappear)
+        if [ "$(dpkg-divert --listpackage /usr/bin/caddy)" = caddy-cloudflare ]; then
+            dpkg-divert --package caddy-cloudflare --remove --rename \
+                --divert /usr/bin/caddy.distrib /usr/bin/caddy
+        fi
+
+        # A Caddyfile using the Cloudflare module may be invalid with stock Caddy.
+        # Leave an existing daemon alone; restarting it is an administrator decision.
+        if [ "$1" = remove ] && [ -d /run/systemd/system ] &&
+            systemctl --quiet is-active caddy.service; then
+            echo "Stock Caddy restored on disk. Remove Cloudflare-specific configuration before restarting caddy.service." >&2
+        fi
+        ;;
+esac
+
+exit 0

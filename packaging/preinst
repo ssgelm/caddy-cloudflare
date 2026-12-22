@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    install|upgrade)
+        owner=$(dpkg-divert --listpackage /usr/bin/caddy)
+        case "$owner" in
+            "")
+                dpkg-divert --package caddy-cloudflare --add --rename \
+                    --divert /usr/bin/caddy.distrib /usr/bin/caddy
+                ;;
+            caddy-cloudflare)
+                if [ "$(dpkg-divert --truename /usr/bin/caddy)" != /usr/bin/caddy.distrib ]; then
+                    echo "Unexpected existing caddy-cloudflare diversion; refusing to overwrite it." >&2
+                    exit 1
+                fi
+                ;;
+            *)
+                echo "Caddy is already diverted by $owner. Remove the existing diversion before installing caddy-cloudflare." >&2
+                exit 1
+                ;;
+        esac
+        ;;
+esac
+
+exit 0

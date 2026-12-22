@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# The service and its configuration are owned by the distribution's caddy package.
+# Do not start a service that the administrator has deliberately stopped.
+if [ "$1" = configure ] && [ -d /run/systemd/system ] &&
+    systemctl --quiet is-active caddy.service; then
+    if ! deb-systemd-invoke restart caddy.service; then
+        echo "Could not restart caddy.service. Check its configuration and journal." >&2
+        exit 1
+    fi
+fi
+
+exit 0
