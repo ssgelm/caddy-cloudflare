@@ -91,6 +91,8 @@ releases, transitive dependency updates, or Go toolchain updates that change
 the binary without changing either direct upstream version. Dependabot
 proposes Go and workflow dependency updates for review.
 
+Each successful architecture build uploads its .deb directly as an uncompressed
+workflow artifact, which can be downloaded and installed without unzipping.
 Every build validates the version, package name and architecture of the two
 independent artifacts, produces SHA256SUMS, and scans the packaged executables
 with govulncheck before uploading the release bundle. A tag equal to

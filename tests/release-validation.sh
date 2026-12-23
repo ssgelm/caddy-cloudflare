@@ -21,9 +21,9 @@ CONTROL
 
 reset_artifacts() {
     rm -rf "$artifacts"
-    mkdir -p "$artifacts/deb-amd64" "$artifacts/deb-arm64"
-    amd64="$artifacts/deb-amd64/caddy-cloudflare_${version}_amd64.deb"
-    arm64="$artifacts/deb-arm64/caddy-cloudflare_${version}_arm64.deb"
+    mkdir -p "$artifacts"
+    amd64="$artifacts/caddy-cloudflare_${version}_amd64.deb"
+    arm64="$artifacts/caddy-cloudflare_${version}_arm64.deb"
     make_package amd64 caddy-cloudflare "$version" "$amd64"
     make_package arm64 caddy-cloudflare "$version" "$arm64"
 }
@@ -43,8 +43,11 @@ reset_artifacts
 rm "$arm64"
 expect_failure 'missing arm64'
 reset_artifacts
-cp "$amd64" "$artifacts/deb-amd64/extra.deb"
+cp "$amd64" "$artifacts/extra.deb"
 expect_failure 'extra package'
+reset_artifacts
+mv "$arm64" "$artifacts/unexpected-name.deb"
+expect_failure 'wrong filename'
 reset_artifacts
 make_package amd64 caddy-cloudflare "$version" "$arm64"
 expect_failure 'duplicate amd64 disguised as arm64'

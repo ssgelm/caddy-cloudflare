@@ -21,7 +21,7 @@ count=$(find "$artifacts" -name '*.deb' | wc -l)
 [ "$count" -eq 2 ] || fail "Expected exactly two .deb files, got $count."
 
 for arch in amd64 arm64; do
-    package="$artifacts/deb-$arch/caddy-cloudflare_${version}_${arch}.deb"
+    package="$artifacts/caddy-cloudflare_${version}_${arch}.deb"
     [ -f "$package" ] && [ ! -L "$package" ] ||
         fail "Missing or invalid package: $package"
     [ "$(dpkg-deb -f "$package" Package)" = caddy-cloudflare ] ||
@@ -35,6 +35,6 @@ done
 # Refuse an existing output directory so stale packages cannot be published.
 mkdir "$release"
 for arch in amd64 arm64; do
-    install -m 0644 "$artifacts/deb-$arch/caddy-cloudflare_${version}_${arch}.deb" "$release/"
+    install -m 0644 "$artifacts/caddy-cloudflare_${version}_${arch}.deb" "$release/"
 done
 (cd "$release" && sha256sum ./*.deb > SHA256SUMS)
