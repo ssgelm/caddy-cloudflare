@@ -104,7 +104,15 @@ the Packagecloud REST API. The publishing job revalidates the bundle and
 checks the SHA-256 digests before uploading. If a previous attempt already
 uploaded a package with the same digest, the job skips it. A conflicting
 package at the same version is an error; it is never overwritten or removed.
-Re-run the failed Packagecloud job to resume a partial upload.
+After both architectures are verified and indexed by Packagecloud, the
+publishing job removes superseded versions of caddy-cloudflare for Debian
+Trixie (amd64 and arm64 only). An older release cannot replace a newer one.
+Other packages and GitHub Releases are left untouched; historical .deb
+files remain downloadable from GitHub Releases for rollbacks.
+Re-run the failed Packagecloud job to resume a partial upload or cleanup.
+The account must have enough free storage for the old and new versions
+to coexist briefly; Packagecloud measures peak storage over each billing
+period.
 
 To enable publishing, configure the GitHub Actions environment
 `packagecloud` to allow only release tags matching `v*`, and set its
