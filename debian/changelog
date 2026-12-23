@@ -1,3 +1,11 @@
+caddy-cloudflare (2.11.9+cloudflare0.2.4-2) trixie; urgency=medium
+
+  * Update golang.org/x/net, OpenTelemetry and klauspost/compress to
+    address GO-2026-7051, GO-2026-7052, GO-2026-6974, GO-2026-6975 and
+    GO-2026-6865.
+
+ -- Stephen Gelman <1139854+ssgelm@users.noreply.github.com>  Wed, 23 Dec 2026 02:26:37 -0600
+
 caddy-cloudflare (2.11.9+cloudflare0.2.4-1) trixie; urgency=medium
 
   * Initial release.
