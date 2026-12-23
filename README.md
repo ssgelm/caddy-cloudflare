@@ -99,7 +99,7 @@ with govulncheck before uploading the release bundle. A tag equal to
 `v$(packaging/version.sh)` publishes that validated bundle as a GitHub Release.
 
 The release workflow then publishes the same two packages to
-[ssgelm/misc](https://packagecloud.io/ssgelm/misc) for Debian Trixie, using
+the configured Packagecloud repository for Debian Trixie, using
 the Packagecloud REST API. The publishing job revalidates the bundle and
 checks the SHA-256 digests before uploading. If a previous attempt already
 uploaded a package with the same digest, the job skips it. A conflicting
@@ -117,10 +117,12 @@ period.
 To enable publishing, configure the GitHub Actions environment
 `packagecloud` to allow only release tags matching `v*`, and set its
 `PACKAGECLOUD_TOKEN` secret using a Packagecloud API token (not an APT
-download token):
+download token), and `PACKAGECLOUD_REPOSITORY` to the destination in
+`owner/repository` format:
 
 ```sh
 gh secret set PACKAGECLOUD_TOKEN --env packagecloud --repo ssgelm/caddy-cloudflare
+gh secret set PACKAGECLOUD_REPOSITORY --env packagecloud --repo ssgelm/caddy-cloudflare
 ```
 
 Ordinary CI and pull requests test publishing with a simulated API and do

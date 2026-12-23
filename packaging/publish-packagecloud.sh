@@ -9,7 +9,6 @@ fi
 version=$1
 bundle=$2
 api=https://packagecloud.io/api/v1
-repo=$api/repos/ssgelm/misc
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -23,6 +22,22 @@ fail() {
 cmp -s "$bundle/SHA256SUMS" "$tmp/validated/SHA256SUMS" ||
     fail "Release checksum manifest does not match the packages."
 [ -n "${PACKAGECLOUD_TOKEN:-}" ] || fail "PACKAGECLOUD_TOKEN is not configured."
+[ -n "${PACKAGECLOUD_REPOSITORY:-}" ] || fail "PACKAGECLOUD_REPOSITORY is not configured."
+
+# Require an owner/repository slug (not an arbitrary URL or path).
+case "$PACKAGECLOUD_REPOSITORY" in
+    */*) ;;
+    *) fail "PACKAGECLOUD_REPOSITORY must be an owner/repository slug." ;;
+esac
+owner=${PACKAGECLOUD_REPOSITORY%%/*}
+repository=${PACKAGECLOUD_REPOSITORY#*/}
+case "$owner" in
+    ''|*[!a-zA-Z0-9_-]*) fail "Invalid Packagecloud repository owner." ;;
+esac
+case "$repository" in
+    ''|*[!a-zA-Z0-9_-]*) fail "Invalid Packagecloud repository name." ;;
+esac
+repo=$api/repos/$PACKAGECLOUD_REPOSITORY
 
 response=$tmp/response.json
 request() {
@@ -48,9 +63,9 @@ package_fields() {
 }
 
 verify_response() {
-    jq -e --arg file "$filename" --arg arch "$arch" --arg sha "$sha" '
+    jq -e --arg file "$filename" --arg arch "$arch" --arg sha "$sha" --arg repository "$repository" '
         .name == "caddy-cloudflare" and .distro_version == "debian/trixie"
-        and .repository == "misc" and .filename == $file
+        and .repository == $repository and .filename == $file
         and .architecture == $arch and .sha256sum == $sha
     ' "$response" >/dev/null
 }
@@ -70,10 +85,10 @@ scan_versions() {
                 break
             fi
             [ "$status" = 200 ] || fail "Version listing failed for $arch (HTTP $status)."
-            jq -r --arg arch "$arch" '
+            jq -r --arg arch "$arch" --arg repo_path "/$PACKAGECLOUD_REPOSITORY" '
                 if type != "array" or any(.[]; .name != "caddy-cloudflare"
                     or .distro_version != "debian/trixie" or .architecture != $arch
-                    or .type != "deb" or .repository_html_url != "/ssgelm/misc"
+                    or .type != "deb" or .repository_html_url != $repo_path
                     or (.epoch // 0) != 0
                     or (.filename | type != "string")
                     or (.filename | test("[^a-zA-Z0-9_.+~-]"))

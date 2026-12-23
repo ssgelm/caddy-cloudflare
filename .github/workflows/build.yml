@@ -133,4 +133,5 @@ jobs:
       - name: Publish Debian packages to Packagecloud
         env:
           PACKAGECLOUD_TOKEN: ${{ secrets.PACKAGECLOUD_TOKEN }}
+          PACKAGECLOUD_REPOSITORY: ${{ secrets.PACKAGECLOUD_REPOSITORY }}
         run: packaging/publish-packagecloud.sh "${GITHUB_REF_NAME#v}" dist

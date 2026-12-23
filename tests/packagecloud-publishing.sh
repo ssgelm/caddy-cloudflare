@@ -38,7 +38,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 api=https://packagecloud.io/api/v1
-repo=$api/repos/ssgelm/misc
+repo=$api/repos/example-owner/example-repository
 case "$url" in
     "$api/distributions.json")
         echo '{"deb":[{"index_name":"debian","versions":[{"id":123,"index_name":"trixie"}]}]}' > "$response"
@@ -87,7 +87,7 @@ case "$url" in
         test ! -e "$MOCK_STATE/$arch.json"
         sha=$(sha256sum "$package" | cut -d ' ' -f 1)
         jq -n --arg arch "$arch" --arg sha "$sha" --arg file "$(basename "$package")" \
-            '{name:"caddy-cloudflare",distro_version:"debian/trixie",repository:"misc",repository_html_url:"/ssgelm/misc",type:"deb",epoch:0,indexed:true,architecture:$arch,filename:$file,sha256sum:$sha}' \
+            '{name:"caddy-cloudflare",distro_version:"debian/trixie",repository:"example-repository",repository_html_url:"/example-owner/example-repository",type:"deb",epoch:0,indexed:true,architecture:$arch,filename:$file,sha256sum:$sha}' \
             > "$MOCK_STATE/$arch.json"
         cp "$MOCK_STATE/$arch.json" "$response"
         echo "$arch" >> "$MOCK_STATE/uploads"
@@ -101,6 +101,7 @@ chmod +x "$root/bin/curl" "$root/bin/sleep"
 export MOCK_STATE="$root/state"
 export PATH="$root/bin:$PATH"
 export PACKAGECLOUD_TOKEN=fixture-token
+export PACKAGECLOUD_REPOSITORY=example-owner/example-repository
 
 publish() {
     packaging/publish-packagecloud.sh "$version" "$root/bundle"
@@ -118,7 +119,7 @@ seed_version() {
     old_version=$2
     old_filename="caddy-cloudflare_${old_version}_${old_arch}.deb"
     jq -n --arg arch "$old_arch" --arg file "$old_filename" \
-        '{name:"caddy-cloudflare",distro_version:"debian/trixie",repository_html_url:"/ssgelm/misc",type:"deb",epoch:0,indexed:true,architecture:$arch,filename:$file}' \
+        '{name:"caddy-cloudflare",distro_version:"debian/trixie",repository_html_url:"/example-owner/example-repository",type:"deb",epoch:0,indexed:true,architecture:$arch,filename:$file}' \
         > "$MOCK_STATE/old-${old_filename%.deb}.json"
 }
 
@@ -178,6 +179,11 @@ cp "$root/bundle/SHA256SUMS" "$root/checksums"
 echo 'invalid' > "$root/bundle/SHA256SUMS"
 expect_failure 'invalid manifest'
 cp "$root/checksums" "$root/bundle/SHA256SUMS"
+unset PACKAGECLOUD_REPOSITORY
+expect_failure 'missing repository'
+export PACKAGECLOUD_REPOSITORY=example-owner/../example-repository
+expect_failure 'invalid repository'
+export PACKAGECLOUD_REPOSITORY=example-owner/example-repository
 unset PACKAGECLOUD_TOKEN
 expect_failure 'missing token'
 test "$(wc -l < "$MOCK_STATE/uploads")" -eq 3
