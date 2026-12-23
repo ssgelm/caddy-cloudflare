@@ -1,0 +1,79 @@
+name: Go vulnerability checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.go'
+      - go.mod
+      - go.sum
+      - debian/control
+      - debian/rules
+      - tests/enable-backports.sh
+      - tests/govulncheck.sh
+      - .github/workflows/security.yml
+  pull_request:
+    paths:
+      - '**/*.go'
+      - go.mod
+      - go.sum
+      - debian/control
+      - debian/rules
+      - tests/enable-backports.sh
+      - tests/govulncheck.sh
+      - .github/workflows/security.yml
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan source with the Debian build toolchain
+        run: |
+          docker run --rm \
+            --volume "$PWD:/build/source:ro" \
+            --workdir /build/source \
+            debian:trixie /bin/sh tests/govulncheck.sh source
+
+  published:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download latest published release
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" \
+            --exclude-drafts --exclude-pre-releases --limit 1 \
+            --json tagName --jq '.[0].tagName // empty')
+          if [ -z "$tag" ]; then
+            echo "No stable release has been published yet."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Scanning release $tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.deb' --pattern SHA256SUMS --dir dist/released
+          (cd dist/released && sha256sum -c SHA256SUMS)
+          echo "available=true" >> "$GITHUB_OUTPUT"
+      - name: Scan released Caddy binaries
+        if: steps.download.outputs.available == 'true'
+        run: |
+          docker run --rm \
+            --volume "$PWD:/build/source:ro" \
+            --workdir /build/source \
+            debian:trixie /bin/sh tests/govulncheck.sh binary dist/released
