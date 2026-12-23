@@ -86,11 +86,30 @@ reinstall, conflicting diversion and removal paths.
 Package versions combine the upstream Caddy and Cloudflare module versions
 with the Debian revision in debian/changelog. When updating either
 dependency, update debian/changelog to the version reported by
-`packaging/version.sh`; for packaging-only releases, increment the Debian
-revision. Dependabot proposes Go and workflow dependency updates for review.
+`packaging/version.sh`. Increment the Debian revision for packaging-only
+releases, transitive dependency updates, or Go toolchain updates that change
+the binary without changing either direct upstream version. Dependabot
+proposes Go and workflow dependency updates for review.
 
-Create a tag equal to `v$(packaging/version.sh)` to publish the two tested
-packages and their checksums as a GitHub Release.
+Every build validates the version, package name and architecture of the two
+independent artifacts, produces SHA256SUMS, and scans the packaged executables
+with govulncheck before uploading the release bundle. A tag equal to
+`v$(packaging/version.sh)` publishes that validated bundle as a GitHub Release.
+
+## Vulnerability monitoring
+
+CI scans the Go source when relevant dependencies or build inputs change and
+weekly, using the same Debian Go toolchain and build configuration as the
+package. On the weekly run (and on manual dispatch), it also downloads and
+checks the binaries from the latest published stable release, if one exists.
+This catches new advisories for already released packages even when main has
+moved on.
+
+The scanner version is pinned in `tests/govulncheck.sh`, but its vulnerability
+database is updated independently. Findings fail the corresponding check;
+review them before releasing or upgrading. Binary scans may be more
+conservative than source scans, including for Debian's stripped executables
+and backported Go security fixes.
 
 ## Upgrades and removal
 
