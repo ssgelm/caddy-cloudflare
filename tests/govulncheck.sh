@@ -11,7 +11,7 @@ esac
 export DEBIAN_FRONTEND=noninteractive
 tests/enable-backports.sh
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates golang-1.26-go
+apt-get install -y --no-install-recommends ca-certificates golang-1.26-go jq
 
 # Match the packaged application's toolchain and build configuration. Keep the
 # scanner pin here so every workflow uses the same version.
@@ -27,7 +27,7 @@ case "$1" in
     source)
         go mod download
         go mod verify
-        "$scanner" ./...
+        tests/govulncheck-policy.sh "$scanner" ./...
         ;;
     binary)
         package_directory=$2
@@ -43,7 +43,7 @@ case "$1" in
             package=$1
             echo "Scanning $(basename "$package")"
             dpkg-deb -x "$package" "$tmp/$arch"
-            "$scanner" -mode=binary "$tmp/$arch/usr/bin/caddy" || status=1
+            tests/govulncheck-policy.sh "$scanner" -mode=binary "$tmp/$arch/usr/bin/caddy" || status=1
         done
         exit "$status"
         ;;

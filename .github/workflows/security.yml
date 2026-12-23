@@ -10,7 +10,7 @@ on:
       - debian/control
       - debian/rules
       - tests/enable-backports.sh
-      - tests/govulncheck.sh
+      - 'tests/govulncheck*.sh'
       - .github/workflows/security.yml
   pull_request:
     paths:
@@ -20,7 +20,7 @@ on:
       - debian/control
       - debian/rules
       - tests/enable-backports.sh
-      - tests/govulncheck.sh
+      - 'tests/govulncheck*.sh'
       - .github/workflows/security.yml
   schedule:
     - cron: '17 9 * * 1'
@@ -37,6 +37,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test vulnerability policy
+        run: tests/govulncheck-policy-test.sh
       - name: Scan source with the Debian build toolchain
         run: |
           docker run --rm \
