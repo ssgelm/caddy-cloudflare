@@ -106,8 +106,10 @@ This catches new advisories for already released packages even when main has
 moved on.
 
 The scanner version is pinned in `tests/govulncheck.sh`, but its vulnerability
-database is updated independently. Findings fail the corresponding check;
-review them before releasing or upgrading. Binary scans may be more
+database is updated independently. A scan fails if it finds an applicable
+vulnerability with a known fixed version, or if the scanner itself fails.
+Unfixed findings and module/package-only findings remain in the scan logs
+without failing the check or generating warnings. Binary scans may be more
 conservative than source scans, including for Debian's stripped executables
 and backported Go security fixes.
 
