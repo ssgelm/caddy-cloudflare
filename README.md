@@ -98,6 +98,35 @@ independent artifacts, produces SHA256SUMS, and scans the packaged executables
 with govulncheck before uploading the release bundle. A tag equal to
 `v$(packaging/version.sh)` publishes that validated bundle as a GitHub Release.
 
+The release workflow then publishes the same two packages to
+[ssgelm/misc](https://packagecloud.io/ssgelm/misc) for Debian Trixie, using
+the Packagecloud REST API. The publishing job revalidates the bundle and
+checks the SHA-256 digests before uploading. If a previous attempt already
+uploaded a package with the same digest, the job skips it. A conflicting
+package at the same version is an error; it is never overwritten or removed.
+Re-run the failed Packagecloud job to resume a partial upload.
+
+To enable publishing, configure the GitHub Actions environment
+`packagecloud` to allow only release tags matching `v*`, and set its
+`PACKAGECLOUD_TOKEN` secret using a Packagecloud API token (not an APT
+download token):
+
+```sh
+gh secret set PACKAGECLOUD_TOKEN --env packagecloud --repo ssgelm/caddy-cloudflare
+```
+
+Ordinary CI and pull requests test publishing with a simulated API and do
+not need the secret or contact Packagecloud. With the Packagecloud APT
+repository and Trixie backports configured, install or upgrade through APT:
+
+```sh
+sudo apt update
+sudo apt install caddy-cloudflare
+```
+
+If APT cannot resolve the versioned Caddy dependency automatically, select
+`caddy/trixie-backports` explicitly.
+
 ## Vulnerability monitoring
 
 CI scans the Go source when relevant dependencies or build inputs change and
